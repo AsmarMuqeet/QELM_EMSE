@@ -1,0 +1,20 @@
+,Brier Score,Log Loss,ECE,MCE
+HEERotationReservoir_Ideal,0.0,0.0,0.0,0.0
+HEERotationReservoir_TN_Sherbrooke,0.5,18.0218,0.5,0.5
+HEERotationReservoir_TN_Torino,0.5,18.0218,0.5,0.5
+HEERotationReservoir_TN_Fez,0.5,18.0218,0.5,0.5
+HEERotationReservoir_TTN_Sherbrooke,0.1324,0.3932,0.0077,0.0113
+HEERotationReservoir_TTN_Torino,0.0372,0.1443,0.0103,0.019
+HEERotationReservoir_TTN_Fez,0.01,0.3604,0.01,0.0196
+HEERotationReservoir_TZ_Sherbrooke,0.5,18.0218,0.0,0.0
+HEERotationReservoir_TZ_Torino,0.5,18.0218,0.0,0.0
+HEERotationReservoir_TZ_Fez,0.5,18.0218,0.0,0.0
+HEERotationReservoir_TTZ_Sherbrooke,0.1052,0.3278,0.0354,0.0562
+HEERotationReservoir_TTZ_Torino,0.0293,0.1163,0.0129,0.3333
+HEERotationReservoir_TTZ_Fez,0.01,0.3604,0.01,0.0196
+HEERotationReservoir_TQ_Sherbrooke,0.5,18.0218,0.0,0.0
+HEERotationReservoir_TQ_Torino,0.39,14.057,0.0,0.0
+HEERotationReservoir_TQ_Fez,0.39,14.057,0.0,0.0
+HEERotationReservoir_TTQ_Sherbrooke,0.0198,0.0901,0.0107,0.1379
+HEERotationReservoir_TTQ_Torino,0.019,0.078,0.0049,0.0135
+HEERotationReservoir_TTQ_Fez,0.0094,0.0383,0.0035,0.011

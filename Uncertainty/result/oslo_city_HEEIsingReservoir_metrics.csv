@@ -1,0 +1,20 @@
+,Brier Score,Log Loss,ECE,MCE
+HEEIsingReservoir_Ideal,0.0,0.0,0.0,0.0
+HEEIsingReservoir_TN_Sherbrooke,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TN_Torino,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TN_Fez,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TTN_Sherbrooke,0.25,0.6932,0.002,0.002
+HEEIsingReservoir_TTN_Torino,0.25,0.6932,0.002,0.002
+HEEIsingReservoir_TTN_Fez,0.0614,0.2123,0.0015,0.0027
+HEEIsingReservoir_TZ_Sherbrooke,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TZ_Torino,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TZ_Fez,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TTZ_Sherbrooke,0.25,0.6932,0.002,0.002
+HEEIsingReservoir_TTZ_Torino,0.25,0.6932,0.002,0.002
+HEEIsingReservoir_TTZ_Fez,0.0614,0.2123,0.0015,0.0027
+HEEIsingReservoir_TQ_Sherbrooke,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TQ_Torino,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TQ_Fez,0.5,18.0218,0.5,0.5
+HEEIsingReservoir_TTQ_Sherbrooke,0.0281,0.112,0.0105,0.0428
+HEEIsingReservoir_TTQ_Torino,0.0286,0.1174,0.0121,0.0229
+HEEIsingReservoir_TTQ_Fez,0.0286,0.1174,0.0121,0.0229

@@ -1,0 +1,15 @@
+Method,Reservoir,Noise_Model,Global_V_within
+Ideal,HEEIsingReservoir,None,0.3053930913270506
+Ideal,HEERotationReservoir,None,0.2945822750471111
+Qlear,HEEIsingReservoir,fez,0.10461270727818679
+Qlear,HEEIsingReservoir,sherbrooke,0.1460615258811095
+Qlear,HEEIsingReservoir,torino,0.10599567829643763
+Qlear,HEERotationReservoir,fez,0.21015484664089643
+Qlear,HEERotationReservoir,sherbrooke,0.233080837709319
+Qlear,HEERotationReservoir,torino,0.1960225350300228
+ZNE,HEEIsingReservoir,fez,2.0393764124997682e-10
+ZNE,HEEIsingReservoir,sherbrooke,5.867166709208349e-24
+ZNE,HEEIsingReservoir,torino,4.447549532677055e-17
+ZNE,HEERotationReservoir,fez,0.00011363151509305398
+ZNE,HEERotationReservoir,sherbrooke,1.5989823929699392e-08
+ZNE,HEERotationReservoir,torino,1.0082731927788607e-06

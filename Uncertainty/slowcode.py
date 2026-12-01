@@ -1,0 +1,249 @@
+import os
+# Prevent thread thrashing if your quantum simulator (like Qulacs) uses OpenMP
+os.environ["OMP_NUM_THREADS"] = "1"
+
+import matplotlib.cm
+import matplotlib.pyplot as plt
+import matplotlib
+import model as Reservoirs
+
+# Patch for mmu compatibility with Matplotlib 3.9+ (handling the 'lut' argument)
+if not hasattr(matplotlib.cm, 'get_cmap'):
+    def _mock_get_cmap(name, lut=None):
+        # Fetch the colormap from the new registry
+        cmap = matplotlib.colormaps[name]
+        # If mmu passes a second argument (lut), resample the colormap
+        if lut is not None:
+            return cmap.resampled(lut)
+        return cmap
+    
+    matplotlib.cm.get_cmap = _mock_get_cmap
+    plt.get_cmap = _mock_get_cmap
+
+import pickle
+import numpy as np
+import pandas as pd
+from matplotlib.gridspec import GridSpec
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import brier_score_loss, log_loss
+from sklearn.calibration import calibration_curve, CalibrationDisplay
+from joblib import Parallel, delayed
+from tqdm.auto import tqdm
+import mmu
+from quri_parts.core.operator import pauli_label
+import util as U
+
+# -------------------------------------------------------------------
+# 1. PARALLELIZED EXECUTION LOGIC
+# -------------------------------------------------------------------
+def extract_features_parallel(X, exec_func, model, observables, noise_model, n_jobs=-1, **kwargs):
+    """Uses joblib to parallelize quantum circuit execution across the dataset."""
+    results = Parallel(n_jobs=n_jobs)(
+        delayed(exec_func)(x, model, observables, noise_model, **kwargs) for x in X
+    )
+    return np.array(results)
+
+def linear_model_fit(X, y, model, observables, noise_model, exec_func=U.execute_process, n_jobs=-1, **kwargs):
+    data = extract_features_parallel(X, exec_func, model, observables, noise_model, n_jobs, **kwargs)
+    log = LogisticRegression()
+    log.fit(data, y)
+    return log
+
+def linear_model_predict(X, regression, model, observables, noise_model, exec_func=U.execute_process, n_jobs=-1, **kwargs):
+    data = extract_features_parallel(X, exec_func, model, observables, noise_model, n_jobs, **kwargs)
+    return regression.predict_proba(data)[:, 1]
+
+# -------------------------------------------------------------------
+# 2. GENERALIZED UNCERTAINTY RUNNER
+# -------------------------------------------------------------------
+def run_encoder_sweep_experiment(
+    X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    exec_func_train, exec_func_test, noise_names, 
+    train_noise_enabled, test_noise_enabled, suffix, n_bootstrap=1000, n_jobs=-1
+):
+    """Generalized function to run bootstrap uncertainty calculations to avoid repetitive code."""
+    for name in tqdm(noise_names, desc=f"Scenarios ({suffix})"):
+        train_noise = name if train_noise_enabled else None
+        test_noise = name if test_noise_enabled else None
+        
+        # If both are None, we only need to run 'ideal' once, not for every noise name
+        if train_noise is None and test_noise is None:
+            name_label = "ideal"
+        else:
+            name_label = name
+
+        for model_key, model in reservoir_dict.items():
+            observables = [pauli_label(f"{op}{i}") for op in ["Z", "X", "Y"] for i in range(model.qubit_num)]
+            n_test = X_test.shape[0]
+            y_preds = np.zeros((n_bootstrap, n_test))
+            y_act = np.zeros((n_bootstrap, n_test))
+
+            for i in tqdm(range(n_bootstrap), desc=f"Bootstrap {model_key} {name_label}", leave=False):
+                # Standard bootstrap resamples with replacement. Note: Previous code didn't actually resample.
+                # If you want standard bootstrap: indices = np.random.choice(len(X_train), len(X_train), replace=True)
+                # But preserving your original logic where X_bs = X_train:
+                X_bs, y_bs = X_train[:,0:model.qubit_num], y_train 
+
+                log = linear_model_fit(X_bs, y_bs, model, observables, train_noise, exec_func=exec_func_train, n_jobs=n_jobs)
+                y_preds[i] = linear_model_predict(X_test[:,0:model.qubit_num], log, model, observables, test_noise, exec_func=exec_func_test, n_jobs=n_jobs)
+                y_act[i] = y_test
+
+            result = {"runs": y_preds, "ground_truth": y_act}
+            filename = f"result/encoder_sweep_cancer_registry_{model_key}_{name_label}_bootstrap{suffix}.pkl"
+            with open(filename, "wb") as outfile:
+                pickle.dump(result, outfile)
+                
+        # Break early if ideal to prevent running ideal 3 times
+        if train_noise is None and test_noise is None:
+            break
+
+# -------------------------------------------------------------------
+# 3. METRICS AND PLOTTING IMPROVEMENTS
+# -------------------------------------------------------------------
+def compute_uq_metrics(y_true, y_prob, n_bins=10):
+    brier = brier_score_loss(y_true, y_prob)
+    logloss = log_loss(y_true, y_prob)
+    prob_true, prob_pred = calibration_curve(y_true, y_prob, n_bins=n_bins, strategy='uniform')
+
+    bin_size = 1.0 / n_bins
+    ece, mce = 0.0, 0.0
+    for i in range(n_bins):
+        mask = (y_prob >= i * bin_size) & (y_prob < (i + 1) * bin_size)
+        if np.sum(mask) > 0:
+            acc = np.mean(y_true[mask])
+            conf = np.mean(y_prob[mask])
+            gap = np.abs(acc - conf)
+            ece += gap * np.sum(mask) / len(y_true)
+            mce = max(mce, gap)
+
+    return {
+        'Brier Score': brier,
+        'Log Loss': logloss,
+        'ECE': ece,
+        'MCE': mce
+    }, (prob_true, prob_pred)
+
+def plot_combined_scenario_graphs(scenario, title):
+    """Combines Calibration and Histogram into a dynamic, clean layout."""
+    fig = plt.figure(figsize=(14, 8))
+    gs = GridSpec(2, len(scenario), height_ratios=[2, 1])
+    colors = plt.cm.tab10.colors 
+
+    ax_cal = fig.add_subplot(gs[0, :])
+    ax_cal.plot([0, 1], [0, 1], "k:", label="Perfectly calibrated")
+    
+    for i, (name, y_prob, y_test) in enumerate(scenario):
+        display = CalibrationDisplay.from_predictions(
+            y_test, y_prob, n_bins=10, name=name, ax=ax_cal, color=colors[i % len(colors)]
+        )
+        
+        # Histograms dynamically placed in the bottom row
+        ax_hist = fig.add_subplot(gs[1, i])
+        ax_hist.hist(display.y_prob, range=(0, 1), bins=10, color=colors[i % len(colors)], edgecolor='black')
+        ax_hist.set_title(name, fontsize=10, fontweight='bold')
+        ax_hist.set_xlabel("Mean predicted prob")
+        if i == 0:
+            ax_hist.set_ylabel("Count")
+
+    ax_cal.set_title(title, fontweight='bold', fontsize=18)
+    ax_cal.grid(True, linestyle="--", alpha=0.7)
+    plt.tight_layout()
+    plt.savefig(f"result/{title.replace(' ', '_')}_calibration.svg", bbox_inches="tight")
+    #plt.show()
+
+def plot_precision_recall_curve_scenario(scenario, title):
+    fig, axes = plt.subplots(1, len(scenario), figsize=(6 * len(scenario), 6), sharey=True)
+    if len(scenario) == 1:
+        axes = [axes]
+    
+    colors = ["Blues", "Reds", "Greens", "Oranges", "Purples", "Greys"]
+    
+    for i, (name, y_score, y_test) in enumerate(scenario):
+        pr_err = mmu.PRU.from_scores(y_test, y_score, threshold=0.5)
+        ax = pr_err.plot(ax=axes[i], cmap=colors[i % len(colors)])
+        axes[i].set_title(f"PR Curve: {name}", fontweight='bold')
+
+    plt.suptitle(title, fontsize=18, fontweight='bold')
+    plt.tight_layout()
+    plt.savefig(f"result/{title.replace(' ', '_')}_PR.svg", bbox_inches="tight")
+    #plt.show()
+
+# -------------------------------------------------------------------
+# 4. MAIN EXECUTION
+# -------------------------------------------------------------------
+if __name__ == '__main__':
+    # Data Loading (Done once)
+    base_path = "./datasetsfull/cancer_registry/"
+    X_train = np.load(f"{base_path}XTRAIN.npy", allow_pickle=True)
+    X_test = np.load(f"{base_path}XTEST.npy", allow_pickle=True)
+    y_train = np.load(f"{base_path}YTRAIN.npy", allow_pickle=True)
+    y_test = np.load(f"{base_path}YTEST.npy", allow_pickle=True)
+
+    observables = []
+
+    reservoir_dict = {}
+    for qubits_sweep in [3,4,5,6,7,8]:
+        reservoir_dict[f"HEEIsingReservoir_{qubits_sweep}"] = Reservoirs.HEEIsingReservoir(qubits_sweep,1)
+
+    noise_names = ["sherbrooke"]
+    n_boot = 1  # Change to 1000 for full run
+    
+    # # 1. Ideal
+    run_encoder_sweep_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+                               U.execute_process, U.execute_process, [None], False, False, "", n_bootstrap=n_boot)
+    # # 2. Test Noise
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_process, noise_names, False, True, "_test", n_bootstrap=n_boot)
+    # # 3. Train Test Noise
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_process, noise_names, True, True, "_traintest", n_bootstrap=n_boot)
+    # # 4. Test ZNE
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_zne_poly, noise_names, False, True, "_testzne", n_bootstrap=n_boot)
+    # 5. Train Test ZNE
+    run_encoder_sweep_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+                               U.execute_zne_poly, U.execute_zne_poly, noise_names, True, True, "_traintestzne", n_bootstrap=n_boot)
+    # # 6. Test QLEAR
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_qlear, noise_names, False, True, "_testqlear", n_bootstrap=n_boot)
+    # # 7. Train Test QLEAR
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_qlear, U.execute_qlear, noise_names, True, True, "_traintestqlear", n_bootstrap=n_boot)
+
+    # Metrics and Plotting Execution
+    def readpickle(file):
+        with open(file, "rb") as infile:
+            return pickle.load(infile)
+
+    for model_key in reservoir_dict.keys():
+        all_metrics_data = {}
+        
+        # Define Scenario configurations dynamically
+        scenarios_configs = {
+            "Encoder_sweep_Cancer Registry Ideal vs Train Test ZNE": [
+                (f"{model_key}_Ideal", f"result/encoder_sweep_cancer_registry_{model_key}_ideal_bootstrap.pkl"),
+                (f"{model_key}_TTZ_Sherbrooke", f"result/encoder_sweep_cancer_registry_{model_key}_sherbrooke_bootstrap_traintestzne.pkl")
+            ]
+        }
+
+        for title_suffix, config in scenarios_configs.items():
+            scenario_data = []
+            for name, filepath in config:
+                try:
+                    data = readpickle(filepath)
+                    scenario_data.append((name, data["runs"][0], data["ground_truth"][0]))
+                except FileNotFoundError:
+                    print(f"Warning: {filepath} not found. Skipping {name}.")
+            
+            if scenario_data:
+                full_title = f"{model_key} {title_suffix}"
+                plot_combined_scenario_graphs(scenario_data, title=full_title)
+                plot_precision_recall_curve_scenario(scenario_data, title=f"{full_title} PR Curve")
+                
+                for (name, y_prob, y_true) in scenario_data:
+                    metrics, _ = compute_uq_metrics(y_true, y_prob)
+                    all_metrics_data[name] = {k: float(f"{v:.4f}") for k, v in metrics.items()}
+
+        # Save all aggregated metrics to a single CSV
+        df = pd.DataFrame.from_dict(all_metrics_data, orient="index")
+        df.to_csv(f"result/encoder_sweep_cancer_registry_{model_key}_metrics.csv")
