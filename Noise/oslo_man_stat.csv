@@ -1,0 +1,13 @@
+Reservoir,Noise Condition,Noise Model,Mean Ideal Accuracy,Mean Noisy Accuracy,U Stat,p_raw,A12,Magnitude,p_adj_holm,Significant (α=0.05)
+HEEIsingReservoir,Test Noise,sherbrooke,1.0,0.5,0.0,1.5937911688066244e-05,0.0,Large,0.00019125494025679492,True
+HEEIsingReservoir,Test Noise,torino,1.0,0.5,0.0,1.5937911688066244e-05,0.0,Large,0.00019125494025679492,True
+HEEIsingReservoir,Test Noise,fez,1.0,0.5,0.0,1.5937911688066244e-05,0.0,Large,0.00019125494025679492,True
+HEEIsingReservoir,Train-Test Noise,sherbrooke,1.0,0.49000000000000005,0.0,6.294387081562151e-05,0.0,Large,0.000534269115846749,True
+HEEIsingReservoir,Train-Test Noise,torino,1.0,0.518,0.0,6.294387081562151e-05,0.0,Large,0.000534269115846749,True
+HEEIsingReservoir,Train-Test Noise,fez,1.0,0.518,0.0,6.203353636013878e-05,0.0,Large,0.000534269115846749,True
+HEERotationReservoir,Test Noise,sherbrooke,1.0,0.5130000000000001,0.0,6.340287417294021e-05,0.0,Large,0.000534269115846749,True
+HEERotationReservoir,Test Noise,torino,1.0,0.508,0.0,6.158218645749835e-05,0.0,Large,0.000534269115846749,True
+HEERotationReservoir,Test Noise,fez,1.0,0.48600000000000004,0.0,6.158218645749835e-05,0.0,Large,0.000534269115846749,True
+HEERotationReservoir,Train-Test Noise,sherbrooke,1.0,0.48,0.0,6.340287417294021e-05,0.0,Large,0.000534269115846749,True
+HEERotationReservoir,Train-Test Noise,torino,1.0,0.505,0.0,5.9363235094083226e-05,0.0,Large,0.000534269115846749,True
+HEERotationReservoir,Train-Test Noise,fez,1.0,0.515,0.0,6.248742801391496e-05,0.0,Large,0.000534269115846749,True
