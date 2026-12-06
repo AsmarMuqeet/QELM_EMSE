@@ -226,7 +226,7 @@ def plot_small_multiples(scenario_data, save_path, n_subset=50):
     cols = 3  
     rows = int(np.ceil(n_scenarios / cols))
     
-    fig, axes = plt.subplots(rows, cols, figsize=(cols * 3.5, rows * 3.5), sharex=True, sharey=True)
+    fig, axes = plt.subplots(rows, cols, figsize=(cols * 3.5, rows * 3.5), sharex=False, sharey=False)
     axes = axes.flatten()
     
     for i, (name, data) in enumerate(scenario_data.items()):
@@ -264,6 +264,15 @@ def plot_small_multiples(scenario_data, save_path, n_subset=50):
 
 if __name__ == '__main__':
     n_boot = 100
+
+    # # Run all optimized experiments
+    # run_uncertainty_experiment("ideal",          "process",  "process",  "ideal",          n_boot)
+    # run_uncertainty_experiment("testnoise",        "process",  "process",  "testnoise",      n_boot)
+    # run_uncertainty_experiment("traintestnoise",   "process",  "process",  "traintestnoise", n_boot)
+    # run_uncertainty_experiment("testzne",        "process",  "zne_poly", "testnoise",      n_boot)
+    # run_uncertainty_experiment("traintestzne",   "zne_poly", "zne_poly", "traintestnoise", n_boot)
+    # run_uncertainty_experiment("testqlear",      "process",  "qlear",    "testnoise",      n_boot)
+    # run_uncertainty_experiment("traintestqlear", "qlear",    "qlear",    "traintestnoise", n_boot)
 
     # 1. Generate the list of files to process
     with open("best_orona_reservoir.pkl", "rb") as outfile:

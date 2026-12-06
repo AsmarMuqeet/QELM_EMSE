@@ -232,7 +232,7 @@ def plot_small_multiples(scenario_data, save_path, n_subset=50):
     cols = 3  
     rows = int(np.ceil(n_scenarios / cols))
     
-    fig, axes = plt.subplots(rows, cols, figsize=(cols * 3.5, rows * 3.5), sharex=True, sharey=True)
+    fig, axes = plt.subplots(rows, cols, figsize=(cols * 3.5, rows * 3.5), sharex=False, sharey=False)
     axes = axes.flatten()
     
     for i, (name, data) in enumerate(scenario_data.items()):
@@ -270,6 +270,16 @@ def plot_small_multiples(scenario_data, save_path, n_subset=50):
 
 if __name__ == '__main__':
     n_ens = 30
+
+    # Run all consolidated experiments
+    # run_ensemble_experiment("ideal",          "process",  "process",  "ideal",          n_ens)
+    # run_ensemble_experiment("testnoise",      "process",  "process",  "testnoise",      n_ens)
+    # run_ensemble_experiment("traintestnoise", "process",  "process",  "traintestnoise", n_ens)
+    # run_ensemble_experiment("testzne",        "process",  "zne_poly", "testnoise",      n_ens)
+    # run_ensemble_experiment("traintestzne",   "zne_poly", "zne_poly", "traintestnoise", n_ens)
+    # run_ensemble_experiment("testqlear",      "process",  "qlear",    "testnoise",      n_ens)
+    # run_ensemble_experiment("traintestqlear", "qlear",    "qlear",    "traintestnoise", n_ens)
+
     # 1. Generate the list of files to process
     with open("best_orona_reservoir.pkl", "rb") as outfile:
         reservoir_dict = pickle.load(outfile)
