@@ -122,12 +122,12 @@ def compute_uq_metrics(y_true, y_prob, n_bins=10):
     }, (prob_true, prob_pred)
 
 def plot_combined_scenario_graphs(scenario, title):
-    """Combines Calibration and Histogram into a dynamic, clean layout."""
-    fig = plt.figure(figsize=(14, 8))
-    gs = GridSpec(2, len(scenario), height_ratios=[2, 1])
+    """Combines Calibration on the left and a 2x2 Histogram grid on the right."""
+    fig = plt.figure(figsize=(15, 5))  # Slightly wider for 3 columns
+    gs = GridSpec(2, 3, width_ratios=[2, 1, 1])
     colors = plt.cm.tab10.colors 
 
-    ax_cal = fig.add_subplot(gs[0, :])
+    ax_cal = fig.add_subplot(gs[:, 0])  # Left column, spanning both rows
     ax_cal.plot([0, 1], [0, 1], "k:", label="Perfectly calibrated")
     
     for i, (name, y_prob, y_test) in enumerate(scenario):
@@ -135,15 +135,20 @@ def plot_combined_scenario_graphs(scenario, title):
             y_test, y_prob, n_bins=10, name=name, ax=ax_cal, color=colors[i % len(colors)]
         )
         
-        # Histograms dynamically placed in the bottom row
-        ax_hist = fig.add_subplot(gs[1, i])
+        # Place histograms in the 2x2 grid (columns 1 and 2)
+        row = i // 2
+        col = (i % 2) + 1
+        ax_hist = fig.add_subplot(gs[row, col])
         ax_hist.hist(display.y_prob, range=(0, 1), bins=10, color=colors[i % len(colors)], edgecolor='black')
         ax_hist.set_title(name, fontsize=10, fontweight='bold')
-        ax_hist.set_xlabel("Mean predicted prob")
-        if i == 0:
+        
+        if row == 1:
+            ax_hist.set_xlabel("Mean predicted prob")
+        if col == 1:
             ax_hist.set_ylabel("Count")
 
-    ax_cal.set_title(title, fontweight='bold', fontsize=18)
+    ax_cal.set_title(title, fontweight='bold', size=12)
+    ax_cal.legend(loc="upper left",framealpha=0.5)
     ax_cal.grid(True, linestyle="--", alpha=0.7)
     plt.tight_layout()
     plt.savefig(f"result/{title.replace(' ', '_')}_calibration.svg", bbox_inches="tight")
@@ -186,27 +191,27 @@ if __name__ == '__main__':
     noise_names = ["sherbrooke", "torino", "fez"]
     n_boot = 1  # Change to 1000 for full run
     
-    # 1. Ideal
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_process, U.execute_process, [None], False, False, "", n_bootstrap=n_boot)
-    # 2. Test Noise
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_process, U.execute_process, noise_names, False, True, "_test", n_bootstrap=n_boot)
-    # 3. Train Test Noise
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_process, U.execute_process, noise_names, True, True, "_traintest", n_bootstrap=n_boot)
-    # 4. Test ZNE
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_process, U.execute_zne_poly, noise_names, False, True, "_testzne", n_bootstrap=n_boot)
-    # 5. Train Test ZNE
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_zne_poly, U.execute_zne_poly, noise_names, True, True, "_traintestzne", n_bootstrap=n_boot)
-    # 6. Test QLEAR
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_process, U.execute_qlear, noise_names, False, True, "_testqlear", n_bootstrap=n_boot)
-    # 7. Train Test QLEAR
-    run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_qlear, U.execute_qlear, noise_names, True, True, "_traintestqlear", n_bootstrap=n_boot)
+    # # 1. Ideal
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_process, [None], False, False, "", n_bootstrap=n_boot)
+    # # 2. Test Noise
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_process, noise_names, False, True, "_test", n_bootstrap=n_boot)
+    # # 3. Train Test Noise
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_process, noise_names, True, True, "_traintest", n_bootstrap=n_boot)
+    # # 4. Test ZNE
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_zne_poly, noise_names, False, True, "_testzne", n_bootstrap=n_boot)
+    # # 5. Train Test ZNE
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_zne_poly, U.execute_zne_poly, noise_names, True, True, "_traintestzne", n_bootstrap=n_boot)
+    # # 6. Test QLEAR
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_qlear, noise_names, False, True, "_testqlear", n_bootstrap=n_boot)
+    # # 7. Train Test QLEAR
+    # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_qlear, U.execute_qlear, noise_names, True, True, "_traintestqlear", n_bootstrap=n_boot)
 
     # Metrics and Plotting Execution
     def readpickle(file):

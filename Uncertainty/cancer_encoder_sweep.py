@@ -148,7 +148,7 @@ def plot_combined_scenario_graphs(scenario, title):
     ax_cal.set_title(title, fontweight='bold', fontsize=18)
     ax_cal.grid(True, linestyle="--", alpha=0.7)
     plt.tight_layout()
-    plt.savefig(f"result/{title.replace(' ', '_')}_calibration.svg", bbox_inches="tight")
+    plt.savefig(f"result/encoder_sweep_{title.replace(' ', '_')}_calibration.svg", bbox_inches="tight")
     #plt.show()
 
 def plot_precision_recall_curve_scenario(scenario, title):
@@ -165,7 +165,7 @@ def plot_precision_recall_curve_scenario(scenario, title):
 
     plt.suptitle(title, fontsize=18, fontweight='bold')
     plt.tight_layout()
-    plt.savefig(f"result/{title.replace(' ', '_')}_PR.svg", bbox_inches="tight")
+    plt.savefig(f"result/encoder_sweep_{title.replace(' ', '_')}_PR.svg", bbox_inches="tight")
     #plt.show()
 
 # -------------------------------------------------------------------
@@ -189,8 +189,8 @@ if __name__ == '__main__':
     n_boot = 1  # Change to 1000 for full run
     
     # # 1. Ideal
-    run_encoder_sweep_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_process, U.execute_process, [None], False, False, "", n_bootstrap=n_boot)
+    # run_encoder_sweep_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_process, U.execute_process, [None], False, False, "", n_bootstrap=n_boot)
     # # 2. Test Noise
     # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
     #                            U.execute_process, U.execute_process, noise_names, False, True, "_test", n_bootstrap=n_boot)
@@ -201,8 +201,8 @@ if __name__ == '__main__':
     # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
     #                            U.execute_process, U.execute_zne_poly, noise_names, False, True, "_testzne", n_bootstrap=n_boot)
     # 5. Train Test ZNE
-    run_encoder_sweep_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
-                               U.execute_zne_poly, U.execute_zne_poly, noise_names, True, True, "_traintestzne", n_bootstrap=n_boot)
+    # run_encoder_sweep_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
+    #                            U.execute_zne_poly, U.execute_zne_poly, noise_names, True, True, "_traintestzne", n_bootstrap=n_boot)
     # # 6. Test QLEAR
     # run_uncertainty_experiment(X_train, y_train, X_test, y_test, observables, reservoir_dict, 
     #                            U.execute_process, U.execute_qlear, noise_names, False, True, "_testqlear", n_bootstrap=n_boot)
