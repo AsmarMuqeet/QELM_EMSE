@@ -249,8 +249,8 @@ def plot_small_multiples(scenario_data, save_path, n_subset=50):
         ax.plot(x_vals, mean_sorted[subset_idx], 'b-', alpha=0.8, label="Mean Prediction")
         ax.plot(x_vals, y_sorted[subset_idx], 'kx', markersize=4, label="Ground Truth")
         
-        ax.set_title(name.replace("orona_", ""), fontsize=9)
-        ax.tick_params(axis='both', which='major', labelsize=8)
+        ax.set_title(name.replace("orona_", ""), fontsize=10.5, fontweight="bold")
+        ax.tick_params(axis='both', which='major', labelsize=10)
         
         if i == 0:
             ax.legend(loc="upper left", fontsize=7)
@@ -265,14 +265,14 @@ def plot_small_multiples(scenario_data, save_path, n_subset=50):
 if __name__ == '__main__':
     n_boot = 100
 
-    # # Run all optimized experiments
-    # run_uncertainty_experiment("ideal",          "process",  "process",  "ideal",          n_boot)
-    # run_uncertainty_experiment("testnoise",        "process",  "process",  "testnoise",      n_boot)
-    # run_uncertainty_experiment("traintestnoise",   "process",  "process",  "traintestnoise", n_boot)
-    # run_uncertainty_experiment("testzne",        "process",  "zne_poly", "testnoise",      n_boot)
-    # run_uncertainty_experiment("traintestzne",   "zne_poly", "zne_poly", "traintestnoise", n_boot)
-    # run_uncertainty_experiment("testqlear",      "process",  "qlear",    "testnoise",      n_boot)
-    # run_uncertainty_experiment("traintestqlear", "qlear",    "qlear",    "traintestnoise", n_boot)
+    # Run all optimized experiments
+    run_uncertainty_experiment("ideal",          "process",  "process",  "ideal",          n_boot)
+    run_uncertainty_experiment("testnoise",        "process",  "process",  "testnoise",      n_boot)
+    run_uncertainty_experiment("traintestnoise",   "process",  "process",  "traintestnoise", n_boot)
+    run_uncertainty_experiment("testzne",        "process",  "zne_poly", "testnoise",      n_boot)
+    run_uncertainty_experiment("traintestzne",   "zne_poly", "zne_poly", "traintestnoise", n_boot)
+    run_uncertainty_experiment("testqlear",      "process",  "qlear",    "testnoise",      n_boot)
+    run_uncertainty_experiment("traintestqlear", "qlear",    "qlear",    "traintestnoise", n_boot)
 
     # 1. Generate the list of files to process
     with open("best_orona_reservoir.pkl", "rb") as outfile:
